@@ -66,6 +66,11 @@
         </dependency>
         <dependency>
             <groupId>com.zmops</groupId>
+            <artifactId>server-iotdb-plugin</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.zmops</groupId>
             <artifactId>server-transfer</artifactId>
             <version>${project.version}</version>
         </dependency>

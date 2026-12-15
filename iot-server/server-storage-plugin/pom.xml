@@ -14,6 +14,7 @@
     <modules>
         <module>server-tdengine-plugin</module>
         <module>server-influxdb-plugin</module>
+        <module>server-iotdb-plugin</module>
 		<module>server-none-storage</module>
     </modules>
 
