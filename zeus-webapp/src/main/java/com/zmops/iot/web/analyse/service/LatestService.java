@@ -37,6 +37,9 @@ import java.util.stream.Collectors;
 public class LatestService {
 
     @Autowired
+    IoTDBQueries iotdb;
+
+    @Autowired
     ZbxHistoryGet zbxHistoryGet;
 
     @Autowired
@@ -80,7 +83,9 @@ public class LatestService {
         Map<String, List<ProductAttribute>> valueTypeMap = list.parallelStream().collect(Collectors.groupingBy(ProductAttribute::getValueType));
         Map<String, ProductAttribute> itemIdMap = list.parallelStream().collect(Collectors.toMap(ProductAttribute::getZbxId, o -> o, (a, b) -> a));
         List<LatestDto> latestDtos;
-        if (checkTDengine()) {
+        if (iotdb.enabled()) {
+            latestDtos = iotdb.read(deviceId, valueTypeMap, null, null, true);
+        } else if (checkTDengine()) {
             latestDtos = queryLatestFromTD(deviceId, valueTypeMap);
         } else {
             latestDtos = queryLatestFromZbx(one.getZbxId(), valueTypeMap);
@@ -113,7 +118,7 @@ public class LatestService {
                     List<Mapping> mappingList = finalMappings.get(valueMapid);
                     if (!CollectionUtils.isEmpty(mappingList)) {
                         Map<String, String> mappingMap = mappingList.parallelStream().collect(Collectors.toMap(Mapping::getValue, Mapping::getNewvalue, (a, b) -> a));
-                        latestDto.setValue(mappingMap.get(latestDto.getValue()));
+                        latestDto.setValue(mappingMap.getOrDefault(latestDto.getValue(), latestDto.getValue()));
                     }
                 }
             }

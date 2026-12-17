@@ -35,9 +35,15 @@ public class SyncTaosTagSchedule {
     @Autowired
     TDEngineRest tdEngineRest;
 
+    @org.springframework.beans.factory.annotation.Value("${ZS_STORAGE:none}")
+    private String storage;
+
     @Scheduled(cron = "0 55 23 1/1 * ? ")
 //    @Scheduled(cron = "0 0/1 * * * ? ")
     public void sync() {
+        if ("iotdb".equalsIgnoreCase(storage)) {
+            return;
+        }
         List<String> deviceIds = new QDevice().select(QDevice.alias().deviceId).findSingleAttributeList();
         List<Tag> tagList = new QTag().sid.in(deviceIds).findList();
         if (ToolUtil.isEmpty(tagList)) {

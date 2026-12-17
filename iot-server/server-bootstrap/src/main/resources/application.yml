@@ -48,6 +48,14 @@ storage:
     url: ${ZS_STORAGE_TDENGINE_URL:jdbc:TAOS://127.0.0.1:6030/zeus_data} # TDEngine jdbcUrl
     user: ${ZS_STORAGE_TDENGINE_USER:root}
     password: ${ZS_STORAGE_TDENGINE_PASSWORD:taosdata}
+  iotdb:
+    host: ${ZS_STORAGE_IOTDB_HOST:127.0.0.1}
+    port: ${ZS_STORAGE_IOTDB_PORT:6667}
+    user: ${ZS_STORAGE_IOTDB_USER:root}
+    password: ${ZS_STORAGE_IOTDB_PASSWORD:root}
+    database: ${ZS_STORAGE_IOTDB_DATABASE:zeus}
+    exportDir: ${ZS_STORAGE_IOTDB_EXPORT_DIR:/home/data}
+    checkpointDir: ${ZS_STORAGE_IOTDB_CHECKPOINT_DIR:data/iotdb-checkpoints}
 
 # health check
 health-checker:

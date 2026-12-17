@@ -7,6 +7,7 @@ import com.zmops.iot.core.auth.context.LoginContextHolder;
 import com.zmops.iot.domain.alarm.Problem;
 import com.zmops.iot.domain.alarm.query.QProblem;
 import com.zmops.iot.domain.device.Device;
+import com.zmops.iot.domain.device.query.QDevice;
 import com.zmops.iot.domain.device.DeviceOnlineReport;
 import com.zmops.iot.domain.device.EventTriggerRecord;
 import com.zmops.iot.domain.device.ServiceExecuteRecord;
@@ -60,6 +61,9 @@ public class HomeService {
 
     @Autowired
     AlarmService alarmService;
+
+    @Autowired
+    IoTDBQueries iotdb;
 
     @Autowired
     TDEngineRest tdEngineRest;
@@ -391,12 +395,20 @@ public class HomeService {
 
         Map<String, Object> dataMap = new ConcurrentHashMap<>(4);
 
-        dataMap.put("totalRecordNum", ParseUtil.getCommaFormat(getRecordNum() + ""));
-        dataMap.put("todayRecordNum", ParseUtil.getCommaFormat(getTodayRecordNum(
-                LocalDateTimeUtils.formatTime(LocalDateTimeUtils.getDayStart(LocalDateTime.now()))) + ""));
+        Long tenantId = LoginContextHolder.getContext().getUser().getTenantId();
+        if (iotdb.enabled()) {
+            List<String> devices = tenantId == null ? null : new QDevice().select(QDevice.alias().deviceId)
+                    .tenantId.eq(tenantId).findSingleAttributeList();
+            long today = LocalDateTimeUtils.getSecondsByTime(LocalDateTimeUtils.getDayStart(LocalDateTime.now()));
+            dataMap.put("totalRecordNum", ParseUtil.getCommaFormat(String.valueOf(iotdb.count(devices, null))));
+            dataMap.put("todayRecordNum", ParseUtil.getCommaFormat(String.valueOf(iotdb.count(devices, today))));
+        } else {
+            dataMap.put("totalRecordNum", ParseUtil.getCommaFormat(getRecordNum() + ""));
+            dataMap.put("todayRecordNum", ParseUtil.getCommaFormat(getTodayRecordNum(
+                    LocalDateTimeUtils.formatTime(LocalDateTimeUtils.getDayStart(LocalDateTime.now()))) + ""));
+        }
 
         QServiceExecuteRecord qServiceExecuteRecord = new QServiceExecuteRecord();
-        Long tenantId = LoginContextHolder.getContext().getUser().getTenantId();
         if (null != tenantId) {
             qServiceExecuteRecord.tenantId.eq(tenantId);
         }

@@ -36,6 +36,9 @@ import java.util.stream.Collectors;
 public class HistoryService {
 
     @Autowired
+    IoTDBQueries iotdb;
+
+    @Autowired
     ZbxHistoryGet zbxHistoryGet;
 
     @Autowired
@@ -110,8 +113,12 @@ public class HistoryService {
         }
 
         //根据属性值类型 分组查询历史数据
-        for (Map.Entry<String, List<ProductAttribute>> map : valueTypeMap.entrySet()) {
-            latestDtos.addAll(queryHitoryData(one.getZbxId(), zbxIds, 1000, Integer.parseInt(map.getKey()), timeFrom, timeTill));
+        if (iotdb.enabled()) {
+            latestDtos.addAll(iotdb.read(deviceId, valueTypeMap, timeFrom, timeTill, false));
+        } else {
+            for (Map.Entry<String, List<ProductAttribute>> map : valueTypeMap.entrySet()) {
+                latestDtos.addAll(queryHitoryData(one.getZbxId(), zbxIds, 1000, Integer.parseInt(map.getKey()), timeFrom, timeTill));
+            }
         }
 
         //处理值映射
@@ -127,7 +134,9 @@ public class HistoryService {
 
         Map<String, List<Mapping>> finalMappings = mappings;
         latestDtos.forEach(latestDto -> {
-            latestDto.setClock(LocalDateTimeUtils.convertTimeToString(Integer.parseInt(latestDto.getClock()), "yyyy-MM-dd HH:mm:ss"));
+            if (!iotdb.enabled()) {
+                latestDto.setClock(LocalDateTimeUtils.convertTimeToString(Integer.parseInt(latestDto.getClock()), "yyyy-MM-dd HH:mm:ss"));
+            }
             if (null != itemIdMap.get(latestDto.getItemid())) {
                 latestDto.setName(itemIdMap.get(latestDto.getItemid()).getName());
                 latestDto.setAttrId(itemIdMap.get(latestDto.getItemid()).getAttrId());
@@ -138,7 +147,7 @@ public class HistoryService {
                     List<Mapping> mappingList = finalMappings.get(valueMapid);
                     if (!CollectionUtils.isEmpty(mappingList)) {
                         Map<String, String> mappingMap = mappingList.parallelStream().collect(Collectors.toMap(Mapping::getValue, Mapping::getNewvalue, (a, b) -> a));
-                        latestDto.setValue(mappingMap.get(latestDto.getValue()));
+                        latestDto.setValue(mappingMap.getOrDefault(latestDto.getValue(), latestDto.getValue()));
                     }
                 }
             }
